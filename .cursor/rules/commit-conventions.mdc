@@ -1,0 +1,58 @@
+---
+description: Conventional Commits scoped by Workstream label; squash-merge only; PR title validated in CI
+alwaysApply: true
+---
+
+# Commit Conventions
+
+All commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/) with scopes drawn from the project's Workstream label set. PR titles are validated by `.github/workflows/pr-title.yml`. Squash-merge is the only allowed merge strategy on `main`.
+
+## Format
+
+```
+<type>(<workstream-scope>): <imperative summary>
+
+[optional body]
+
+[optional footer with BREAKING CHANGE / Closes #N]
+```
+
+## Allowed types
+
+- **Types**: `feat` · `fix` · `chore` · `docs` · `refactor` · `test` · `perf` · `ci` · `build` · `style`.
+
+## Scopes (Workstream labels — defined in the project's parent plan)
+
+The full scope set is defined in `.cursor/plans/<project>_architecture_*.plan.md` (Workstream label section) and mirrored as `area/*` labels in GitHub.
+
+Common scaffolding scopes that apply to every project: `scaffold` · `rules` · `architecture` · `ci` · `infra` · `design` · `runbook` · `observability` · `release`.
+
+Domain-specific scopes (menu, order, kitchen, payment, etc.) are listed in the parent plan.
+
+## Do
+
+- Lead with the imperative: `feat(menu): add QR-code scanning flow`.
+- Reference issues in the footer: `Closes #42`.
+- Squash-merge in the GitHub UI; never click "Merge commit" or "Rebase and merge".
+
+## Don't
+
+- Use past-tense summaries: ❌ `feat(menu): added QR-code scanning`.
+- Skip the scope: ❌ `feat: add QR-code scanning`.
+- Use scopes outside the project's Workstream label set.
+
+## Concrete example
+
+```
+feat(menu): add QR-code-per-table scanning flow
+
+Diners scan a printed QR at their table → land directly on the menu
+with table-id pre-bound to the cart. Eliminates the "which table?"
+question at order placement and enables direct KOT routing.
+
+Closes #42
+```
+
+## References
+
+`docs/research/phase-0-rules.md` (this project) — defines the Workstream scope set; validated by `.github/workflows/pr-title.yml` added at Phase 0.

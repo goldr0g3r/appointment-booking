@@ -1,0 +1,53 @@
+---
+description: Tier-gated coverage; Tier-1 ≥85% lines/80% branches; Jest+Vitest+Playwright+axe-core (web) + Detox/Maestro (mobile)
+alwaysApply: true
+---
+
+# Test Coverage
+
+Coverage gates are tiered by criticality. CI fails if any tier dips below its floor.
+
+| Tier | Scope | Lines | Branches | Extra |
+|------|-------|-------|----------|-------|
+| **1** | Core business-critical services (revenue path, identity, data integrity, payments, orders) | ≥85% | ≥80% | Saga happy + unhappy path tests |
+| **2** | Supporting services (catalog, search, notifications, reviews) | ≥70% | — | — |
+| **3** | Everything else (UI primitives, utils, observability, infra) | ≥50% | — | — |
+
+The exact list of services per tier lives in the parent plan's "Test-coverage tiers" section. Update the parent plan and this rule's CI gate together when a service is added/promoted.
+
+## Tooling
+
+- **Backend (NestJS)**: Jest (config in `@repo/jest-config`).
+- **Frontend (Next.js web)**: Vitest + React Testing Library.
+- **Mobile (Expo / React Native)**: Jest + `@testing-library/react-native`.
+- **E2E (web)**: Playwright + `@axe-core/playwright` (WCAG 2.2 AA on every page).
+- **E2E (mobile)**: Detox (recommended for Expo bare workflow) or Maestro (recommended for Expo managed workflow) — decision recorded in parent plan.
+
+## Do
+
+- Co-locate unit tests next to source: `order.service.ts` ↔ `order.service.spec.ts`.
+- For Tier-1 sagas, write at least one happy-path and one compensation-path test.
+- Use Mongo Memory Server for Tier-1 integration tests — never mock the DB.
+- Run `pnpm test` locally before pushing; rely on `turbo` to skip unchanged packages.
+- Run `pnpm e2e` against a local docker-compose stack before merging frontend PRs.
+
+## Don't
+
+- Skip writing tests because "the code is obvious."
+- Mock the database in Tier-1 service tests — use Mongo Memory Server.
+- Disable `@axe-core/playwright` on a page because it "fails on minor issues."
+- Commit `.only` / `.skip` left in tests.
+
+## Concrete example
+
+```ts
+// services/order-service/src/order.service.spec.ts
+describe('OrderService.placeOrder', () => {
+  it('routes order to kitchen and reserves inventory (happy path)', async () => { ... });
+  it('compensates inventory + payment on KOT-printer failure (unhappy path)', async () => { ... });
+});
+```
+
+## References
+
+`docs/research/phase-0-rules.md` (this project) — tier assignment table; parent plan §"Test-coverage tiers" + `@axe-core/playwright` in CI.

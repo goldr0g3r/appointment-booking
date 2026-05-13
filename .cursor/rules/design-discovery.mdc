@@ -1,0 +1,49 @@
+---
+description: Two-direction Design Discovery doc required before any frontend (web or mobile) PR
+globs: apps/web-*/**/*.tsx,apps/mobile-*/**/*.{ts,tsx},packages/ui/**/*.tsx,docs/design/**/*.md
+alwaysApply: false
+---
+
+# Design Discovery
+
+No frontend PR (web OR mobile) opens without an approved Design Discovery document at `docs/design/<app>-<page-family>.md` listing **at least two distinct wireframe directions** per page family (menu, cart, checkout, account, kitchen-display, etc.) and an explicit "chose direction A because…" decision.
+
+## Do
+
+- Open `docs/design/<app>-<page-family>.md` before any `apps/web-*`, `apps/mobile-*`, or `packages/ui` code lands.
+- Include ≥2 wireframe directions (sketches, Figma frames, or ASCII layouts — all work).
+- Capture the chose/rejected decision with a one-paragraph rationale tied to user goals.
+- Link the doc from the PR description; the PR template asks for it.
+
+## Don't
+
+- Skip Discovery for "small" UI changes — every new page family needs a doc.
+- Generate a single direction and call it done.
+- Land a PR whose Discovery doc is older than the implementation (re-open Discovery).
+
+## Concrete example
+
+```markdown
+docs/design/web-diner-menu.md
+
+# Menu Page — Design Discovery
+
+## Direction A: Single long scroll grouped by category
+[wireframe / Figma link]
+Pros: matches paper-menu mental model · zero-click discovery · works in poor signal
+Cons: hard to find items on a 100+ item menu
+
+## Direction B: Sticky category nav + filterable grid
+[wireframe / Figma link]
+Pros: faster to specific category · better for large menus · supports dietary filters
+Cons: requires extra tap · grid feels app-like, may alienate older diners
+
+## Decision: Direction B
+Average menu size for our pilot outlets is 80+ items; sticky nav is essential.
+We add a "Chef's picks" sticky bar at top to preserve serendipity from Direction A.
+WCAG 2.2 AA: sticky bar uses 24px touch target + tested with VoiceOver.
+```
+
+## References
+
+`docs/research/phase-0-rules.md` (this project) — Decisions log; parent plan §"Web + mobile app phases" (Design Discovery requirement).

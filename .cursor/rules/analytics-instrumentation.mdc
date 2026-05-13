@@ -1,0 +1,44 @@
+---
+description: PostHog wrapper-only; event naming "[object] [verb]"; await shutdown on graceful exit
+globs: apps/web-*/**/*.{ts,tsx},apps/mobile-*/**/*.{ts,tsx},services/**/*.ts,packages/analytics-sdk/**/*.ts
+alwaysApply: false
+---
+
+# Analytics Instrumentation
+
+All analytics flow through `@repo/analytics-sdk` — a thin wrapper around `posthog-js` (browser), `posthog-react-native` (mobile), and `posthog-node` (server). Event names follow PostHog's `[object] [verb]` convention.
+
+## Do
+
+- Import from `@repo/analytics-sdk` only — never `posthog-node` / `posthog-js` / `posthog-react-native` directly in app or service code.
+- Name events `[object] [verb]`: `order placed`, `menu viewed`, `table reserved`, `payment failed`, `coupon applied`.
+- `await posthog.shutdown()` in every serverless handler and the api-gateway's `OnApplicationShutdown` hook.
+- Use `$set` / `$set_once` for person properties (e.g. `loyalty_tier`, `favourite_cuisine`), not custom event properties.
+
+## Don't
+
+- Use camelCase event names (`orderPlaced`) — breaks PostHog dashboards.
+- Track PII directly — funnel through `@repo/utils/redactor` first (phone numbers, emails, addresses).
+- Skip `await shutdown()` — server-side events queue and drop on hard exit.
+
+## Concrete example
+
+```ts
+// services/order-service/src/order.service.ts
+import { analytics } from '@repo/analytics-sdk/server';
+
+await analytics.capture({
+  distinctId: order.diner.id ?? `table:${order.tableId}`,
+  event: 'order placed',
+  properties: { order_id: order.id, gmv_inr: order.totalInr, channel: order.channel },
+});
+
+// apps/api-gateway/src/main.ts
+app.enableShutdownHooks();
+app.useShutdownSignals(['SIGTERM', 'SIGINT']);
+// register OnApplicationShutdown that awaits analytics.shutdown()
+```
+
+## References
+
+`docs/research/phase-0-rules.md` (this project) — PostHog Node SDK citation; parent plan §"Observability".
