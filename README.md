@@ -2,7 +2,7 @@
 
 Multi-staff and multi-resource appointment booking with deposit collection, automated WhatsApp/SMS reminders, and customer self-rebooking links. India-first, free-tier-first, mobile-and-web.
 
-> **Status**: Phase 0 - scaffolding + parent plan stub authored. Phases 1+ pending implementation. See [`.cursor/plans/`](.cursor/plans/) for the roadmap.
+> **Status**: Phase 0 - detailed parent plan + 14 ADRs + 11 per-phase research notes + 3 stashed rule drafts authored 2026-05-13. PR-1 scaffolding pending. See [`.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md`](.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md) for the live plan and [`docs/architecture/decisions/`](docs/architecture/decisions/) for the 14 ADRs.
 
 ## What this is
 
@@ -16,26 +16,38 @@ Salon chain owners, dental practices, physios, tutoring academies + their custom
 
 service businesses (salons, dental clinics, physiotherapy clinics, tutoring academies, consultants)
 
-## Tech stack baseline (verified 2026-05-13 in restaurant-ordering/docs/research/phase-0-rules.md)
+## Tech stack baseline (verified 2026-05-13 — see [`docs/research/phase-0-rules.md`](docs/research/phase-0-rules.md))
 
-- **Backend**: NestJS 11 (modular monolith) + nestjs-zod 5.3 + Mongoose 9.6 + Better-Auth >=1.5 + Kubb 3.
-- **Web**: Next.js 16.2 + React + CSS Modules + Sass + Radix Primitives + TanStack Query v5.
-- **Mobile**: Expo (React Native, managed workflow) - customer app for booking + reschedule; staff app for daily schedule + check-in.
-- **Data**: MongoDB Atlas M0 (Mumbai, 3 Atlas Search indexes) + Upstash Redis Free (256MB / 500K cmds/mo) + Cloudflare R2 (10 GB-mo + free egress).
-- **Payments**: Razorpay (UPI / cards / Route) - for monetary flows.
-- **Notifications**: Resend + MSG91 + WhatsApp Cloud (Meta).
-- **Observability**: Sentry + Grafana Cloud + PostHog Cloud EU.
-- **Hosting**: Oracle Always Free A1.Flex (Mumbai) + Vercel Hobby + Expo EAS.
+- **Backend**: NestJS 11.1.19 (modular monolith) + nestjs-zod 5.3.0 + Mongoose 9.6.1 + Better Auth 1.5 (org + phone-OTP + passkey plugins) + Kubb 3.8 (Zod v4) + @thallesp/nestjs-better-auth 2.6 + @camcima/nestjs-rfc9457 (RFC 9457 errors).
+- **Web**: Next.js 16.2.4 (LTS to Oct 2027; Turbopack default) + React 19 + CSS Modules + Sass + Radix Primitives + TanStack Query v5 (HydrationBoundary + dehydrate pattern).
+- **Mobile**: Expo SDK 54 (RN 0.81, React 19.1, New Architecture default) - customer app for booking + reschedule; staff app for daily schedule + check-in.
+- **Calendar UI**: Schedule-X free tier (`@schedule-x/react` + `useNextCalendarApp` SSR hook) + custom resource-grid view on Radix/CSS Grid. iCal export via `ical-generator` (RRULE/Temporal-aware).
+- **Time**: date-fns-tz + `@js-temporal/polyfill` (native Temporal deferred to v1.2 pending Safari support).
+- **Data**: MongoDB Atlas M0 (Mumbai, 3 Atlas Search indexes allocated to appointments + services + staff) + Upstash Redis Free (256MB / 500K cmds/mo) + Cloudflare R2 (10 GB-mo + free egress).
+- **Payments**: Razorpay (UPI Intent / UPI QR / Cards; **UPI Collect Autopay deprecated 2026-02-28**) + Razorpay Route (platform as merchant of record).
+- **Notifications**: MSG91 (WhatsApp + SMS; DLT-registered) behind `MessagingProviderPort` → Meta Cloud direct in v1.1 + Resend (email) + Expo Push (free, 600/s/project).
+- **Background jobs**: Upstash Workflow + QStash (cron + delayed; 500 msg/day free).
+- **Calendar sync**: Google Calendar `watch` + `nextSyncToken` (7-day renewal) + Microsoft Graph `delta` + webhooks (3-day renewal).
+- **Observability**: Sentry + Grafana Cloud + PostHog Cloud EU (consent-gated emission per DPDP).
+- **Hosting**: Oracle Always Free A1.Flex (Mumbai, 4 OCPU + 24 GB ARM) + Vercel Hobby + Expo EAS.
+
+### Compliance
+
+- **India DPDP Act 2023** — consent registry, granular per-purpose grants, withdrawal cascade, retention cron, 4 data-subject-rights endpoints. Codified in `dpdp-consent-discipline.mdc` (stashed pending PR-2).
+- **TRAI DLT** — registered SMS templates via MSG91 (~₹6,500 one-time).
+- **WhatsApp template categories** — Utility-only for reminders (₹0.115/msg; Marketing ₹0.86/msg gated behind feature flag).
 
 ### Project-specific deltas
 
 - **Multi-staff/multi-resource scheduling** (Calendly is single-user; this is salon-grade with N stylists or doctors).
 - **Buffer time between appointments** (per service-type).
-- **Deposit collection** via Razorpay for no-show protection (configurable per-business).
-- **WhatsApp + SMS reminders** at T-24h and T-2h with rebook/cancel links.
-- **Recurring sessions** (weekly tutoring slots, monthly physio packages).
+- **Deposit collection** via Razorpay for no-show protection (per-business configurable; default 10% or ₹500).
+- **WhatsApp + SMS reminders** at T-24h and T-2h with rebook/cancel deep links.
+- **Recurring sessions** (RRULE-based upfront package booking with per-session reschedule).
+- **Walk-in capture** (owner-only, conflict-detection still enforced).
+- **2-way calendar sync** (Google + Outlook in MVP).
 
-Full per-phase detail in the parent plan.
+Full per-phase detail in the [parent plan](.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md) and 14 ADRs in [`docs/architecture/decisions/`](docs/architecture/decisions/).
 
 ## Quick start (after Phase 0 scaffolding lands)
 
@@ -49,9 +61,12 @@ pnpm e2e
 
 ## Plan + research
 
-- Parent plan: [`.cursor/plans/appointment_booking_architecture_a7e8b3c5.plan.md`](.cursor/plans/)
-- Research notes: [`docs/research/`](docs/research/) (Phase 0 stub - inherits from restaurant-ordering's deep research)
-- Sibling templates: [LotusGift v2](https://github.com/goldr0g3r/lotusgift) + [restaurant-ordering](https://github.com/goldr0g3r/restaurant-ordering) (full deep research)
+- **Parent plan (live)**: [`.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md`](.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md)
+- **Stub plan (SUPERSEDED)**: [`.cursor/plans/appointment_booking_architecture_a7e8b3c5.plan.md`](.cursor/plans/appointment_booking_architecture_a7e8b3c5.plan.md)
+- **ADRs (14)**: [`docs/architecture/decisions/`](docs/architecture/decisions/) — ADR-001..ADR-014 covering India launch, modular monolith, Better Auth, Mongoose 9, Zod-first, free-tier, Schedule-X, MSG91 BSP, slot strategy, Temporal polyfill, recurring packages, deposit policy, multi-tenant model, UPI Collect deprecation.
+- **Rule drafts (3, pending PR-2 agent-mode application)**: [`docs/architecture/rule-drafts.md`](docs/architecture/rule-drafts.md) — `appointment-domain.mdc`, `mongoose-transaction-discipline.mdc`, `dpdp-consent-discipline.mdc`.
+- **Research notes**: [`docs/research/`](docs/research/) — Phase 0 (full) + Phase 5-15 (stubs to be expanded at each phase kickoff).
+- **Sibling templates**: [LotusGift v2](https://github.com/goldr0g3r/lotusgift) + [restaurant-ordering](https://github.com/goldr0g3r/restaurant-ordering).
 
 ## Contributing
 
