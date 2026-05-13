@@ -13,9 +13,10 @@ Architecture: modular monolith of Nest libraries mounted by a single `apps/api-g
 ## Read in order
 
 1. **Project overview + commands** -> [`.github/copilot-instructions.md`](.github/copilot-instructions.md)
-2. **Path-specific rules** -> [`.cursor/rules/`](.cursor/rules/) (14 rules; auto-apply per glob frontmatter)
-3. **Parent plan** -> [`.cursor/plans/appointment_booking_architecture_*.plan.md`](.cursor/plans/)
-4. **Research notes** -> [`docs/research/`](docs/research/) (every dependency choice has a retrieval-dated citation per `always-latest-docs.mdc`)
+2. **Path-specific rules** -> [`.cursor/rules/`](.cursor/rules/) (14 baseline rules + 3 pending rule drafts in [`docs/architecture/rule-drafts.md`](docs/architecture/rule-drafts.md) for PR-2 application)
+3. **Parent plan (live)** -> [`.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md`](.cursor/plans/appointment-booking-detailed_cf21c2a8.plan.md)
+4. **ADRs (14)** -> [`docs/architecture/decisions/`](docs/architecture/decisions/) (each architectural decision recorded with context, alternatives, migration path)
+5. **Research notes** -> [`docs/research/`](docs/research/) — Phase 0 (full) + Phase 5-15 stubs. Every dependency choice has a retrieval-dated citation per [`always-latest-docs.mdc`](.cursor/rules/always-latest-docs.mdc).
 
 ## Rule index
 
